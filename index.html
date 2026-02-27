@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Mortal!</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      font-family: 'Press Start 2P', monospace;
+      touch-action: manipulation;
+    }
+
+    /* ===== CENÁRIO ===== */
+    #scene {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Céu gradiente */
+    #sky {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        #0a0a2e 0%,
+        #1a1a6e 20%,
+        #2d2d9e 35%,
+        #4a3f8f 50%,
+        #7b5ea7 65%,
+        #a85fa3 75%,
+        #d97c6f 85%,
+        #f5a87a 100%
+      );
+      box-shadow: inset 0 0 100px rgba(0,0,0,0.3);
+    }
+
+    /* Estrelas */
+    #stars {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .star {
+      position: absolute;
+      background: #fff;
+      border-radius: 50%;
+      animation: twinkle var(--dur, 2s) ease-in-out infinite alternate;
+    }
+
+    @keyframes twinkle {
+      from { opacity: 0.2; transform: scale(0.8); }
+      to   { opacity: 1;   transform: scale(1.2); }
+    }
+
+    /* Lua */
+    #moon {
+      position: absolute;
+      top: 6%;
+      right: 12%;
+      width: 80px;
+      height: 80px;
+      background: radial-gradient(circle at 35% 35%, #fffde7, #f9e07a, #e6c84a);
+      border-radius: 50%;
+      box-shadow: 0 0 40px 15px rgba(255, 230, 100, 0.4),
+                  0 0 80px 30px rgba(255, 200, 50, 0.2);
+      image-rendering: pixelated;
+    }
+
+    /* Montanhas distantes */
+    #mountains-far {
+      position: absolute;
+      bottom: 30%;
+      left: 0;
+      width: 100%;
+      height: 200px;
+      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.4));
+    }
+
+    /* Montanhas próximas */
+    #mountains-near {
+      position: absolute;
+      bottom: 28%;
+      left: 0;
+      width: 100%;
+      height: 180px;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.5));
+    }
+
+    /* Floresta / árvores */
+    #trees {
+      position: absolute;
+      bottom: 22%;
+      left: 0;
+      width: 100%;
+      height: 160px;
+    }
+
+    /* Chão */
+    #ground {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 24%;
+      background: linear-gradient(180deg, #3d6b2b 0%, #2d5a1b 20%, #1e3d10 40%, #4a3a2a 60%, #3a2a1a 80%, #2a1a0a 100%);
+      box-shadow: inset 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    /* Grama no topo do chão */
+    #grass {
+      position: absolute;
+      bottom: 23.5%;
+      left: 0;
+      width: 100%;
+      height: 20px;
+      background: repeating-linear-gradient(
+        90deg,
+        #4a9e2a 0px, #4a9e2a 6px,
+        #5aae3a 6px, #5aae3a 12px,
+        #3a8e1a 12px, #3a8e1a 18px,
+        #2d6018 18px, #2d6018 24px
+      );
+      box-shadow: 0 2px 4px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+
+    /* Pedras decorativas */
+    .rock {
+      position: absolute;
+      bottom: 24%;
+      background: linear-gradient(135deg, #8b8b8b 0%, #6b6b6b 50%, #4b4b4b 100%);
+      border-radius: 40% 50% 40% 50%;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.5), inset -2px -2px 4px rgba(0,0,0,0.3), inset 2px 2px 4px rgba(255,255,255,0.1);
+    }
+
+    /* Flores */
+    .flower {
+      position: absolute;
+      bottom: 24.5%;
+      font-size: 16px;
+      image-rendering: pixelated;
+      animation: sway 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes sway {
+      from { transform: rotate(-5deg); }
+      to   { transform: rotate(5deg); }
+    }
+
+    /* Nuvens pixel */
+    .cloud {
+      position: absolute;
+      background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.1) 100%);
+      border-radius: 50px;
+      animation: drift linear infinite;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2), inset 0 1px 2px rgba(255,255,255,0.2);
+    }
+
+    @keyframes drift {
+      from { transform: translateX(-200px); }
+      to   { transform: translateX(calc(100vw + 200px)); }
+    }
+
+    /* ===== PERSONAGEM ===== */
+    #character-wrap {
+      position: absolute;
+      bottom: 24%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 200px;
+      height: 300px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    #character {
+      width: 180px;
+      height: auto;
+      image-rendering: pixelated;
+      transform-origin: center center;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.6));
+      transition: filter 0.2s;
+    }
+
+    /* Sombra no chão */
+    #shadow {
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100px;
+      height: 16px;
+      background: radial-gradient(ellipse, rgba(0,0,0,0.5) 0%, transparent 70%);
+      transition: all 0.3s;
+    }
+
+    /* Animação do mortal (backflip) usando o novo sprite */
+    @keyframes backflip {
+      0%   { transform: translateY(0)    rotate(180deg); }
+      15%  { transform: translateY(-80px) rotate(270deg); }
+      30%  { transform: translateY(-160px) rotate(360deg); }
+      45%  { transform: translateY(-200px) rotate(450deg); }
+      60%  { transform: translateY(-160px) rotate(540deg); }
+      75%  { transform: translateY(-80px) rotate(630deg); }
+      90%  { transform: translateY(-20px) rotate(720deg); }
+      100% { transform: translateY(0)    rotate(720deg); }
+    }
+
+    @keyframes shadow-flip {
+      0%,100% { width: 100px; opacity: 0.7; }
+      45%     { width: 30px;  opacity: 0.2; }
+    }
+
+    #character.doing-mortal {
+      animation: backflip 1.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards;
+    }
+
+    #shadow.doing-mortal {
+      animation: shadow-flip 1.2s ease-in-out forwards;
+    }
+
+    /* Efeito de poeira ao pousar */
+    @keyframes dust {
+      0%   { opacity: 0; transform: scale(0.2) translateY(0); }
+      30%  { opacity: 0.8; }
+      100% { opacity: 0; transform: scale(2) translateY(-20px); }
+    }
+
+    .dust-particle {
+      position: absolute;
+      bottom: -5px;
+      width: 8px;
+      height: 8px;
+      background: #c8a96e;
+      border-radius: 50%;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dust-particle.active {
+      animation: dust 0.6s ease-out forwards;
+    }
+
+    /* ===== BOTÃO ===== */
+    #btn-wrap {
+      position: absolute;
+      bottom: 4%;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      width: 90%;
+      max-width: 400px;
+    }
+
+    #btn-mortal {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(10px, 2vw, 13px);
+      color: #fff;
+      background: linear-gradient(135deg, #e63946, #c1121f);
+      border: 3px solid #ff6b6b;
+      padding: clamp(10px, 3vw, 14px) clamp(20px, 5vw, 28px);
+      cursor: pointer;
+      border-radius: 4px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      box-shadow: 0 0 20px rgba(230, 57, 70, 0.6),
+                  4px 4px 0 #7d0000;
+      transition: all 0.1s;
+      image-rendering: pixelated;
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #btn-mortal:hover {
+      background: linear-gradient(135deg, #ff4d5e, #e63946);
+      box-shadow: 0 0 30px rgba(230, 57, 70, 0.9),
+                  4px 4px 0 #7d0000;
+      transform: translateY(-2px);
+    }
+
+    #btn-mortal:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 10px rgba(230, 57, 70, 0.5),
+                  2px 2px 0 #7d0000;
+    }
+
+    #btn-mortal:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Texto de combo */
+    #combo-text {
+      position: absolute;
+      top: 15%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(14px, 4vw, 20px);
+      color: #ffd700;
+      text-shadow: 3px 3px 0 #ff6b00, 0 0 20px rgba(255,215,0,0.8);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    @keyframes combo-pop {
+      0%   { opacity: 0; transform: translateX(-50%) scale(0.5) translateY(20px); }
+      20%  { opacity: 1; transform: translateX(-50%) scale(1.2) translateY(0); }
+      70%  { opacity: 1; transform: translateX(-50%) scale(1) translateY(0); }
+      100% { opacity: 0; transform: translateX(-50%) scale(0.8) translateY(-30px); }
+    }
+
+    #combo-text.show {
+      animation: combo-pop 1.2s ease-out forwards;
+    }
+
+    /* Partículas de estrela */
+    .star-particle {
+      position: absolute;
+      pointer-events: none;
+      font-size: 20px;
+      opacity: 0;
+    }
+
+    @keyframes star-burst {
+      0%   { opacity: 1; transform: translate(0,0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0); }
+    }
+
+    .star-particle.active {
+      animation: star-burst 0.8s ease-out forwards;
+    }
+
+    /* Indicador de combo count */
+    #flip-count {
+      position: absolute;
+      top: 4%;
+      right: 4%;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(8px, 2vw, 10px);
+      color: #a0e0ff;
+      text-shadow: 1px 1px 0 #003366;
+    }
+
+    /* ===== RESPONSIVIDADE ===== */
+    @media (max-width: 768px) {
+      #moon {
+        width: 60px;
+        height: 60px;
+        top: 8%;
+        right: 8%;
+      }
+
+      #character-wrap {
+        width: 150px;
+        height: 250px;
+        bottom: 22%;
+      }
+
+      #character {
+        width: 140px;
+      }
+
+      #mountains-far {
+        height: 150px;
+        bottom: 32%;
+      }
+
+      #mountains-near {
+        height: 140px;
+        bottom: 30%;
+      }
+
+      #trees {
+        height: 120px;
+        bottom: 24%;
+      }
+
+      #ground {
+        height: 22%;
+      }
+
+      #grass {
+        bottom: 21.5%;
+      }
+
+      .rock {
+        bottom: 22%;
+      }
+
+      .flower {
+        bottom: 22.5%;
+        font-size: 12px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      #moon {
+        width: 50px;
+        height: 50px;
+        top: 10%;
+        right: 10%;
+        box-shadow: 0 0 25px 10px rgba(255, 230, 100, 0.3),
+                    0 0 50px 20px rgba(255, 200, 50, 0.15);
+      }
+
+      #character-wrap {
+        width: 120px;
+        height: 200px;
+        bottom: 20%;
+      }
+
+      #character {
+        width: 110px;
+      }
+
+      #mountains-far {
+        height: 120px;
+        bottom: 34%;
+      }
+
+      #mountains-near {
+        height: 110px;
+        bottom: 32%;
+      }
+
+      #trees {
+        height: 100px;
+        bottom: 26%;
+      }
+
+      #ground {
+        height: 20%;
+      }
+
+      #grass {
+        bottom: 19.5%;
+        height: 16px;
+      }
+
+      .rock {
+        bottom: 20%;
+      }
+
+      .flower {
+        bottom: 20.5%;
+        font-size: 10px;
+      }
+
+      #combo-text {
+        top: 20%;
+      }
+
+      #flip-count {
+        top: 2%;
+        right: 2%;
+      }
+
+      #btn-wrap {
+        bottom: 2%;
+        width: 95%;
+      }
+    }
+
+    @media (max-height: 600px) {
+      #character-wrap {
+        bottom: 20%;
+      }
+
+      #mountains-far {
+        bottom: 28%;
+      }
+
+      #mountains-near {
+        bottom: 26%;
+      }
+
+      #trees {
+        bottom: 20%;
+      }
+
+      #btn-wrap {
+        bottom: 2%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="scene">
+  <!-- Céu -->
+  <div id="sky"></div>
+
+  <!-- Estrelas -->
+  <div id="stars"></div>
+
+  <!-- Lua -->
+  <div id="moon"></div>
+
+  <!-- Montanhas distantes (SVG inline) -->
+  <svg id="mountains-far" viewBox="0 0 1440 200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="0,200 120,60 240,140 360,30 480,110 600,20 720,90 840,10 960,80 1080,40 1200,100 1320,50 1440,120 1440,200" fill="#1a1a5e" opacity="0.8"/>
+    <polygon points="0,200 80,100 200,160 320,70 440,130 560,50 680,110 800,30 920,90 1040,55 1160,115 1280,65 1440,140 1440,200" fill="#252580" opacity="0.6"/>
+  </svg>
+
+  <!-- Montanhas próximas -->
+  <svg id="mountains-near" viewBox="0 0 1440 180" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="0,180 100,80 220,150 380,40 520,120 660,30 800,100 940,20 1080,85 1200,45 1320,110 1440,60 1440,180" fill="#2d2d7a" opacity="0.9"/>
+    <polygon points="0,180 60,110 180,170 320,60 460,140 600,50 740,120 880,35 1020,100 1160,60 1300,130 1440,80 1440,180" fill="#3d3d9a"/>
+  </svg>
+
+  <!-- Árvores pixel art -->
+  <svg id="trees" viewBox="0 0 1440 160" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Árvores -->
+    <g fill="#1a3a1a">
+      <polygon points="100,160 80,100 120,100"/>
+      <rect x="90" y="100" width="20" height="30" fill="#0d2410"/>
+      <polygon points="200,160 170,90 230,90"/>
+      <rect x="190" y="90" width="20" height="40" fill="#0d2410"/>
+      <polygon points="350,160 310,85 390,85"/>
+      <rect x="340" y="85" width="20" height="45" fill="#0d2410"/>
+      <polygon points="500,160 450,95 550,95"/>
+      <rect x="490" y="95" width="20" height="35" fill="#0d2410"/>
+      <polygon points="700,160 650,80 750,80"/>
+      <rect x="690" y="80" width="20" height="50" fill="#0d2410"/>
+      <polygon points="900,160 850,100 950,100"/>
+      <rect x="890" y="100" width="20" height="30" fill="#0d2410"/>
+      <polygon points="1100,160 1050,90 1150,90"/>
+      <rect x="1090" y="90" width="20" height="40" fill="#0d2410"/>
+      <polygon points="1300,160 1250,85 1350,85"/>
+      <rect x="1290" y="85" width="20" height="45" fill="#0d2410"/>
+    </g>
+  </svg>
+
+  <!-- Chão -->
+  <div id="ground"></div>
+
+  <!-- Grama -->
+  <div id="grass"></div>
+
+  <!-- Pedras -->
+  <div class="rock" style="width: 40px; height: 30px; left: 15%; animation: sway 4s ease-in-out infinite alternate;"></div>
+  <div class="rock" style="width: 50px; height: 35px; left: 75%; animation: sway 3.5s ease-in-out infinite alternate;"></div>
+  <div class="rock" style="width: 35px; height: 25px; left: 35%; animation: sway 5s ease-in-out infinite alternate;"></div>
+
+  <!-- Flores -->
+  <div class="flower" style="left: 10%; animation-delay: 0s;">🌼</div>
+  <div class="flower" style="left: 20%; animation-delay: 0.5s;">🌻</div>
+  <div class="flower" style="left: 80%; animation-delay: 1s;">🌼</div>
+  <div class="flower" style="left: 90%; animation-delay: 0.3s;">🌻</div>
+
+  <!-- Nuvens -->
+  <div class="cloud" style="top: 15%; width: 120px; height: 40px; animation-duration: 20s; animation-delay: 0s;"></div>
+  <div class="cloud" style="top: 25%; width: 100px; height: 35px; animation-duration: 25s; animation-delay: 5s;"></div>
+  <div class="cloud" style="top: 35%; width: 140px; height: 45px; animation-duration: 30s; animation-delay: 10s;"></div>
+
+  <!-- Personagem -->
+  <div id="character-wrap">
+    <div id="shadow"></div>
+    <img id="character" src="character.png" alt="Personagem" />
+  </div>
+
+  <!-- Partículas de poeira -->
+  <div id="dust-container"></div>
+
+  <!-- Partículas de estrela -->
+  <div id="star-container"></div>
+
+  <!-- Texto de combo -->
+  <div id="combo-text">MORTAL!</div>
+
+  <!-- Contador de flips -->
+  <div id="flip-count">Flips: 0</div>
+
+  <!-- Botão -->
+  <div id="btn-wrap">
+    <button id="btn-mortal">DAR MORTAL!</button>
+  </div>
+</div>
+
+<script>
+  const character = document.getElementById('character');
+  const shadow = document.getElementById('shadow');
+  const btn = document.getElementById('btn-mortal');
+  const comboText = document.getElementById('combo-text');
+  const flipCount = document.getElementById('flip-count');
+  let flips = 0;
+  let isAnimating = false;
+
+  // Sprites de mortal
+  const sprites = ['character.png', 'flip.png'];
+  let currentSprite = 0;
+
+  const combos = ['MORTAL!', 'INCRÍVEL!', 'ÉPICO!', 'LENDÁRIO!', 'DIVINO!'];
+
+  function doMortal() {
+    if (isAnimating) return;
+    isAnimating = true;
+    btn.disabled = true;
+
+    // Trocar para sprite de mortal
+    character.src = sprites[1];
+
+    // Adicionar animação
+    character.classList.add('doing-mortal');
+    shadow.classList.add('doing-mortal');
+
+    // Criar partículas
+    createDustParticles();
+    createStarParticles();
+
+    // Mostrar combo text
+    const combo = combos[flips % combos.length];
+    comboText.textContent = combo;
+    comboText.classList.remove('show');
+    void comboText.offsetWidth;
+    comboText.classList.add('show');
+
+    // Incrementar contador
+    flips++;
+    flipCount.textContent = `Flips: ${flips}`;
+
+    // Voltar ao sprite normal no momento do pouso (90% da animação = 1080ms)
+    setTimeout(() => {
+      character.src = sprites[0];
+    }, 1080);
+
+    // Remover classes de animação após a animação completa
+    setTimeout(() => {
+      character.classList.remove('doing-mortal');
+      shadow.classList.remove('doing-mortal');
+      isAnimating = false;
+      btn.disabled = false;
+    }, 1200);
+  }
+
+  function createDustParticles() {
+    const container = document.getElementById('dust-container');
+    for (let i = 0; i < 6; i++) {
+      const particle = document.createElement('div');
+      particle.className = 'dust-particle';
+      particle.style.left = (Math.random() * 60 - 30) + 'px';
+      particle.style.setProperty('--delay', i * 50 + 'ms');
+      container.appendChild(particle);
+      particle.classList.add('active');
+      setTimeout(() => particle.remove(), 600);
+    }
+  }
+
+  function createStarParticles() {
+    const container = document.getElementById('star-container');
+    for (let i = 0; i < 8; i++) {
+      const particle = document.createElement('div');
+      particle.className = 'star-particle';
+      particle.textContent = '✨';
+      const angle = (i / 8) * Math.PI * 2;
+      const distance = 100;
+      particle.style.setProperty('--tx', Math.cos(angle) * distance + 'px');
+      particle.style.setProperty('--ty', Math.sin(angle) * distance + 'px');
+      particle.style.left = '50%';
+      particle.style.top = '50%';
+      particle.style.transform = 'translate(-50%, -50%)';
+      container.appendChild(particle);
+      particle.classList.add('active');
+      setTimeout(() => particle.remove(), 800);
+    }
+  }
+
+  // Event listeners
+  btn.addEventListener('click', doMortal);
+  document.addEventListener('keydown', (e) => {
+    if ((e.code === 'Space' || e.code === 'Enter') && !isAnimating) {
+      e.preventDefault();
+      doMortal();
+    }
+  });
+
+  // Gerar estrelas aleatórias no céu
+  function generateStars() {
+    const starsContainer = document.getElementById('stars');
+    for (let i = 0; i < 50; i++) {
+      const star = document.createElement('div');
+      star.className = 'star';
+      star.style.left = Math.random() * 100 + '%';
+      star.style.top = Math.random() * 60 + '%';
+      star.style.width = Math.random() * 3 + 1 + 'px';
+      star.style.height = star.style.width;
+      star.style.setProperty('--dur', (Math.random() * 3 + 1) + 's');
+      starsContainer.appendChild(star);
+    }
+  }
+
+  generateStars();
+</script>
+
+</body>
+</html>
